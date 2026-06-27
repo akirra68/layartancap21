@@ -30,7 +30,10 @@ if (isset($_POST['submit_fnb'])) {
         $query_trx = mysqli_query($conn, "INSERT INTO transaksi (no_struk, tanggal_transaksi, total_bayar, id_karyawan, id_metode_pembayaran) VALUES ('$no_struk', NOW(), $subtotal, 1, 1)");
         $query_detail = mysqli_query($conn, "INSERT INTO detail_transaksi_fnb (no_struk, id_produk_fnb, qty_fnb, subtotal_fnb) VALUES ('$no_struk', $id_produk, $qty, $subtotal)");
 
-        if ($query_trx && $query_detail) {
+        $keterangan = "Terjual di Kasir (Ref: $no_struk)";
+        $query_log = mysqli_query($conn, "INSERT INTO log_stok_fnb (id_produk_fnb, tanggal_log, jenis_perubahan, jumlah_barang, keterangan) VALUES ($id_produk, NOW(), 'Keluar', $qty, '$keterangan')");
+
+        if ($query_trx && $query_detail && $query_log) {
             mysqli_commit($conn);
             $pesan = "<div class='alert alert-success border-0 shadow-sm'><i class='fa-solid fa-check-circle me-2'></i> Sale Successful! Receipt Number: <b>$no_struk</b>.</div>";
         } else {

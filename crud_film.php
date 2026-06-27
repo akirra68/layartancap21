@@ -25,6 +25,16 @@ if (isset($_POST['submit_tambah'])) {
             }
         }
 
+        if (isset($_POST['is_active'])) {
+            $jam_mulai = $_POST['jam_mulai'];
+            $harga_tiket = $_POST['harga_tiket'];
+
+            // Default: CURDATE(), Jam Selesai 23:59:00, id_studio = 1
+            $q_jadwal = "INSERT INTO jadwal_tayang (tanggal_tayang, jam_mulai, jam_selesai, harga_tiket, id_film, id_studio) 
+                 VALUES (CURDATE(), '$jam_mulai', '23:59:00', $harga_tiket, $id_film_baru, 1)";
+            if (!mysqli_query($conn, $q_jadwal)) throw new Exception(mysqli_error($conn));
+        }
+
         mysqli_commit($conn);
         $pesan = "<div class='alert alert-success border-0 shadow-sm'><i class='fa-solid fa-check me-2'></i>The new film and its genre have been successfully added!</div>";
     } catch (Exception $e) {
@@ -52,6 +62,24 @@ if (isset($_POST['submit_edit'])) {
             foreach ($_POST['genres'] as $id_genre) {
                 mysqli_query($conn, "INSERT INTO film_genre (id_film, id_genre) VALUES ($id_edit, $id_genre)");
             }
+        }
+
+        if (isset($_POST['is_active'])) {
+            $jam_mulai = $_POST['jam_mulai'];
+            $harga_tiket = $_POST['harga_tiket'];
+
+            // Cek apakah jadwal hari ini sudah ada
+            $cek_jadwal = mysqli_query($conn, "SELECT id_jadwal FROM jadwal_tayang WHERE id_film = $id_edit AND tanggal_tayang = CURDATE()");
+            if (mysqli_num_rows($cek_jadwal) > 0) {
+                $q_upd_jadwal = "UPDATE jadwal_tayang SET jam_mulai='$jam_mulai', harga_tiket=$harga_tiket WHERE id_film=$id_edit AND tanggal_tayang=CURDATE()";
+                if (!mysqli_query($conn, $q_upd_jadwal)) throw new Exception(mysqli_error($conn));
+            } else {
+                $q_ins_jadwal = "INSERT INTO jadwal_tayang (tanggal_tayang, jam_mulai, jam_selesai, harga_tiket, id_film, id_studio) 
+                         VALUES (CURDATE(), '$jam_mulai', '23:59:00', $harga_tiket, $id_edit, 1)";
+                if (!mysqli_query($conn, $q_ins_jadwal)) throw new Exception(mysqli_error($conn));
+            }
+        } else {
+            mysqli_query($conn, "DELETE FROM jadwal_tayang WHERE id_film = $id_edit");
         }
 
         mysqli_commit($conn);
@@ -91,10 +119,13 @@ if (isset($_GET['hapus'])) {
         <table class="table table-hover table-bordered align-middle">
             <thead class="table-light">
                 <tr>
-                    <th width="5%" class="text-center">ID</th>
-                    <th width="30%">Film Title</th>
-                    <th width="35%">Genre Category</th>
-                    <th width="15%" class="text-center">Duration & Rating</th>
+                    <th width="3%" class="text-center">ID</th>
+                    <th width="22%">Film Title</th>
+                    <th width="25%">Genre Category</th>
+                    <th width="8%" class="text-center">Duration & Rating</th>
+                    <th width="8%" class="text-center">Jam Tayang</th>
+                    <th width="9%" class="text-center">Harga Tiket</th>
+                    <th width="8%" class="text-center">Status</th>
                     <th width="15%" class="text-center">Actions</th>
                 </tr>
             </thead>
@@ -109,10 +140,14 @@ if (isset($_GET['hapus'])) {
                         f.judul_film, 
                         f.durasi, 
                         f.rating_usia, 
-                        GROUP_CONCAT(g.nama_genre SEPARATOR ', ') AS genre_list
+                        GROUP_CONCAT(g.nama_genre SEPARATOR ', ') AS genre_list,
+                        j.id_jadwal,
+                        j.jam_mulai,
+                        j.harga_tiket
                     FROM master_film f
                     LEFT JOIN film_genre fg ON f.id_film = fg.id_film
                     LEFT JOIN master_genre g ON fg.id_genre = g.id_genre
+                    LEFT JOIN jadwal_tayang j ON f.id_film = j.id_film
                     GROUP BY f.id_film
                     ORDER BY f.id_film DESC
                 ";
@@ -132,6 +167,12 @@ if (isset($_GET['hapus'])) {
                                 <span class='d-block mb-1'>" . $row['durasi'] . " Menit</span>
                                 <span class='badge bg-warning text-dark'>" . $row['rating_usia'] . "</span>
                               </td>";
+                        $jam_mulai = $row['jam_mulai'] ? "<span>" . $row['jam_mulai'] . "</span>" : "<span>N/A</span>";
+                        echo "<td class='text-center'>" . $jam_mulai . "</td>";
+                        $harga_tiket = $row['harga_tiket'] ? "<span>Rp" . number_format($row['harga_tiket'], 0, ',', '.') . "</span>" : "<span>N/A</span>";
+                        echo "<td class='text-center'>" . $harga_tiket . "</td>";
+                        $status_badge = $row['id_jadwal'] ? "<span class='badge bg-success'>Aktif</span>" : "<span class='badge bg-secondary'>Tidak Aktif</span>";
+                        echo "<td class='text-center'>{$status_badge}</td>";
                         echo "<td class='text-center'>
                                 <button class='btn btn-sm btn-outline-info me-1' data-bs-toggle='modal' data-bs-target='#modalEdit" . $row['id_film'] . "'><i class='fa-solid fa-pen'></i> Edit</button>
                                 <a href='?hapus=" . $row['id_film'] . "' class='btn btn-sm btn-outline-danger' onclick='return confirm(\"Are you sure you want to delete this film?\")'><i class='fa-solid fa-trash'></i></a>
@@ -182,6 +223,28 @@ if (isset($_GET['hapus'])) {
                                                         </div>";
                                                     }
                                                     ?>
+                                                </div>
+                                            </div>
+                                            <?php
+                                            $is_checked = $row['id_jadwal'] ? 'checked' : '';
+                                            $display_style = $row['id_jadwal'] ? 'block' : 'none';
+                                            ?>
+                                            <div class="mb-3 border p-3 rounded bg-light">
+                                                <div class="form-check form-switch mb-2">
+                                                    <input class="form-check-input" type="checkbox" name="is_active" id="cek_aktif_edit_<?= $row['id_film'] ?>" <?= $is_checked ?> onchange="toggleJadwal('edit', <?= $row['id_film'] ?>)">
+                                                    <label class="form-check-label fw-bold" for="cek_aktif_edit_<?= $row['id_film'] ?>">Status Aktif Film</label>
+                                                </div>
+                                                <div id="form_jadwal_edit_<?= $row['id_film'] ?>" style="display: <?= $display_style ?>;">
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <label class="form-label small fw-bold">Jam Tayang Mulai</label>
+                                                            <input type="time" name="jam_mulai" id="jam_mulai_edit_<?= $row['id_film'] ?>" class="form-control" value="<?= $row['jam_mulai'] ?? '' ?>">
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label class="form-label small fw-bold">Harga Tiket (Rp)</label>
+                                                            <input type="number" name="harga_tiket" id="harga_tiket_edit_<?= $row['id_film'] ?>" class="form-control" value="<?= $row['harga_tiket'] ?? '' ?>">
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -248,6 +311,24 @@ if (isset($_GET['hapus'])) {
                             ?>
                         </div>
                     </div>
+                    <div class="mb-3 border p-3 rounded bg-light">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="cek_aktif_tambah" onchange="toggleJadwal('tambah', null)">
+                            <label class="form-check-label fw-bold" for="cek_aktif_tambah">Aktifkan Film (Reservasi Tersedia)</label>
+                        </div>
+                        <div id="form_jadwal_tambah" style="display: none;">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Jam Tayang Mulai</label>
+                                    <input type="time" name="jam_mulai" id="jam_mulai_tambah" class="form-control">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Harga Tiket (Rp)</label>
+                                    <input type="number" name="harga_tiket" id="harga_tiket_tambah" class="form-control" placeholder="Contoh: 50000">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -257,5 +338,33 @@ if (isset($_GET['hapus'])) {
         </div>
     </div>
 </div>
+
+<script>
+    function toggleJadwal(tipe, idFilm) {
+        let isChecked, container, inputJam, inputHarga;
+
+        if (tipe === 'tambah') {
+            isChecked = document.getElementById('cek_aktif_tambah').checked;
+            container = document.getElementById('form_jadwal_tambah');
+            inputJam = document.getElementById('jam_mulai_tambah');
+            inputHarga = document.getElementById('harga_tiket_tambah');
+        } else {
+            isChecked = document.getElementById('cek_aktif_edit_' + idFilm).checked;
+            container = document.getElementById('form_jadwal_edit_' + idFilm);
+            inputJam = document.getElementById('jam_mulai_edit_' + idFilm);
+            inputHarga = document.getElementById('harga_tiket_edit_' + idFilm);
+        }
+
+        if (isChecked) {
+            container.style.display = 'block';
+            inputJam.setAttribute('required', 'true');
+            inputHarga.setAttribute('required', 'true');
+        } else {
+            container.style.display = 'none';
+            inputJam.removeAttribute('required');
+            inputHarga.removeAttribute('required');
+        }
+    }
+</script>
 
 <?php include 'template/footer.php'; ?>

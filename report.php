@@ -161,7 +161,7 @@ $q_count = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(id_detail_fnb) A
                 <tbody>
                     <?php
                     $q5 = mysqli_query($conn, "SELECT p.nama_pelanggan, p.email, COUNT(t.no_struk) AS Jml, SUM(t.total_bayar) AS Total, p.poin_member FROM transaksi t JOIN master_pelanggan p ON t.id_pelanggan = p.id_pelanggan GROUP BY p.id_pelanggan ORDER BY Total DESC");
-                    while ($row = mysqli_fetch_assoc($q5)) echo "<tr><td class='fw-bold'>{$row['nama_pelanggan']}</td><td>{$row['email']}</td><td>{$row['Jml']} Kunjungan Fisik</td><td class='text-success fw-bold'>Rp " . number_format($row['Total'], 0, ',', '.') . "</td><td><span class='badge bg-primary rounded-pill'>{$row['poin_member']} Poin</span></td></tr>";
+                    while ($row = mysqli_fetch_assoc($q5)) echo "<tr><td class='fw-bold'>{$row['nama_pelanggan']}</td><td>{$row['email']}</td><td>{$row['Jml']} Kunjungan</td><td class='text-success fw-bold'>Rp " . number_format($row['Total'], 0, ',', '.') . "</td><td><span class='badge bg-primary rounded-pill'>{$row['poin_member']} Poin</span></td></tr>";
                     ?>
                 </tbody>
             </table>
