@@ -21,6 +21,7 @@ if (isset($_GET['action']) && $_GET['action'] == 'unduh_backup') {
         $tables[] = $row[0];
     }
 
+    // TABLE BACKUP
     foreach ($tables as $table) {
         $output .= "DROP TABLE IF EXISTS `$table`;\n";
 
@@ -47,6 +48,51 @@ if (isset($_GET['action']) && $_GET['action'] == 'unduh_backup') {
             $output .= ");\n";
         }
         $output .= "\n";
+    }
+
+    // TRIGGER BACKUP
+    $output .= "\n-- --------------------------------------------------------\n";
+    $output .= "-- BACKUP TRIGGERS\n";
+    $output .= "-- --------------------------------------------------------\n";
+    $result_triggers = mysqli_query($conn, "SHOW TRIGGERS");
+    if ($result_triggers) {
+        while ($row_trigger = mysqli_fetch_assoc($result_triggers)) {
+            $trigger_name = $row_trigger['Trigger'];
+            $res_create = mysqli_query($conn, "SHOW CREATE TRIGGER `$trigger_name`");
+            $create_row = mysqli_fetch_row($res_create);
+            $output .= "DROP TRIGGER IF EXISTS `$trigger_name`;\n";
+            $output .= "DELIMITER $$\n" . $create_row[2] . "$$\nDELIMITER ;\n\n";
+        }
+    }
+
+    //  STORED PROCEDURE BACKUP
+    $output .= "\n-- --------------------------------------------------------\n";
+    $output .= "-- BACKUP STORED PROCEDURES\n";
+    $output .= "-- --------------------------------------------------------\n";
+    $result_procs = mysqli_query($conn, "SHOW PROCEDURE STATUS WHERE Db = '$db'");
+    if ($result_procs) {
+        while ($row_proc = mysqli_fetch_assoc($result_procs)) {
+            $proc_name = $row_proc['Name'];
+            $res_create = mysqli_query($conn, "SHOW CREATE PROCEDURE `$proc_name`");
+            $create_row = mysqli_fetch_row($res_create);
+            $output .= "DROP PROCEDURE IF EXISTS `$proc_name`;\n";
+            $output .= "DELIMITER $$\n" . $create_row[2] . "$$\nDELIMITER ;\n\n";
+        }
+    }
+
+    // FUCTION BACKUP
+    $output .= "\n-- --------------------------------------------------------\n";
+    $output .= "-- BACKUP FUNCTIONS\n";
+    $output .= "-- --------------------------------------------------------\n";
+    $result_funcs = mysqli_query($conn, "SHOW FUNCTION STATUS WHERE Db = '$db'");
+    if ($result_funcs) {
+        while ($row_func = mysqli_fetch_assoc($result_funcs)) {
+            $func_name = $row_func['Name'];
+            $res_create = mysqli_query($conn, "SHOW CREATE FUNCTION `$func_name`");
+            $create_row = mysqli_fetch_row($res_create);
+            $output .= "DROP FUNCTION IF EXISTS `$func_name`;\n";
+            $output .= "DELIMITER $$\n" . $create_row[2] . "$$\nDELIMITER ;\n\n";
+        }
     }
 
     $output .= "SET FOREIGN_KEY_CHECKS=1;\n";
