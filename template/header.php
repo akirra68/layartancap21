@@ -252,7 +252,7 @@
                 <button class="mobile-toggle" onclick="toggleSidebar()">
                     <i class="fa-solid fa-bars"></i>
                 </button>
-                <h5 class="fw-bold text-gray-800 mb-0 d-none d-sm-block"><i class="fa-solid fa-desktop me-2 text-primary"></i> Sistem Point of Sale (POS)</h5>
+                <h5 class="fw-bold text-gray-800 mb-0 d-none d-sm-block"><i class="fa-solid fa-desktop me-2 text-primary"></i> Sistem Point of Sale (POS) Bioskop</h5>
                 <h5 class="fw-bold text-gray-800 mb-0 d-block d-sm-none">POS Mobile</h5>
             </div>
 
